@@ -22,6 +22,11 @@ public final class CellClimate {
 
     private static final int SAMPLE_HEIGHT = 80;
     private static final int MAX_CACHED_CELLS = 16384;
+    private static final int MAX_CACHED_LOCAL_NODES = 32768;
+    private static final int LOCAL_GRID = 4;
+    private static final int LOCAL_SAMPLE_STEP = 8;
+    private static final int[] LOCAL_SAMPLE_WEIGHTS = {1, 2, 3, 2, 1};
+    private static final Map<Long, LocalClimate> LOCAL_CLIMATES = new LinkedHashMap<>(256, 0.75F, true);
     private static final Map<CellKey, ClimateProfile> CELLS = new LinkedHashMap<>(256, 0.75F, true);
     private static final Map<ClimateProfile, CellProperties> PROPERTIES = new IdentityHashMap<>();
     private static final Map<Biome, BiomeProperties> BIOMES = new IdentityHashMap<>();
@@ -44,6 +49,7 @@ public final class CellClimate {
             CELLS.clear();
             PROPERTIES.clear();
             BIOMES.clear();
+            LOCAL_CLIMATES.clear();
             server = value;
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(value -> {
@@ -51,6 +57,7 @@ public final class CellClimate {
             CELLS.clear();
             PROPERTIES.clear();
             BIOMES.clear();
+            LOCAL_CLIMATES.clear();
         });
     }
 
@@ -144,28 +151,72 @@ public final class CellClimate {
         ServerLevel level = current.overworld();
         int qx = (int) Math.floor(x / 4.0);
         int qz = (int) Math.floor(z / 4.0);
-        int gx = Math.floorDiv(qx, 4) * 4;
-        int gz = Math.floorDiv(qz, 4) * 4;
-        float fx = (float) ((x / 4.0 - gx) / 4.0);
-        float fz = (float) ((z / 4.0 - gz) / 4.0);
+        int gx = Math.floorDiv(qx, LOCAL_GRID) * LOCAL_GRID;
+        int gz = Math.floorDiv(qz, LOCAL_GRID) * LOCAL_GRID;
+        float fx = (float) ((x / 4.0 - gx) / LOCAL_GRID);
+        float fz = (float) ((z / 4.0 - gz) / LOCAL_GRID);
         float coverage = 0.0F;
         for (int dx = 0; dx <= 1; dx++) {
             for (int dz = 0; dz <= 1; dz++) {
-                BiomeProperties properties = biomeProperties(level, level.getUncachedNoiseBiome(gx + dx * 4, SAMPLE_HEIGHT / 4, gz + dz * 4));
-                if (sand ? properties.sandy() : properties.cold()) {
-                    coverage += (dx == 0 ? 1.0F - fx : fx) * (dz == 0 ? 1.0F - fz : fz);
+                LocalClimate node = localClimate(level, gx + dx * LOCAL_GRID, gz + dz * LOCAL_GRID);
+                float spatial = (dx == 0 ? 1.0F - fx : fx) * (dz == 0 ? 1.0F - fz : fz);
+                coverage += spatial * (sand ? node.sand() : node.cold());
+            }
+        }
+        return coverage;
+    }
+
+    private static LocalClimate localClimate(ServerLevel level, int qx, int qz) {
+        long key = ((long) qx << 32) | (qz & 0xFFFFFFFFL);
+        LocalClimate cached = LOCAL_CLIMATES.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        int total = 0;
+        int sandLand = 0;
+        int coldLand = 0;
+        int sand = 0;
+        int cold = 0;
+        for (int ix = 0; ix < LOCAL_SAMPLE_WEIGHTS.length; ix++) {
+            for (int iz = 0; iz < LOCAL_SAMPLE_WEIGHTS.length; iz++) {
+                int dx = (ix - 2) * LOCAL_SAMPLE_STEP;
+                int dz = (iz - 2) * LOCAL_SAMPLE_STEP;
+                int weight = LOCAL_SAMPLE_WEIGHTS[ix] * LOCAL_SAMPLE_WEIGHTS[iz];
+                BiomeProperties properties = biomeProperties(level, level.getUncachedNoiseBiome(qx + dx, SAMPLE_HEIGHT / 4, qz + dz));
+                total += weight;
+                if (!properties.river()) {
+                    sandLand += weight;
+                }
+                if (!properties.river() || properties.cold()) {
+                    coldLand += weight;
+                }
+                if (properties.sandy()) {
+                    sand += weight;
+                }
+                if (properties.cold()) {
+                    cold += weight;
                 }
             }
         }
-        BiomeProperties center = biomeProperties(level, level.getUncachedNoiseBiome(qx, SAMPLE_HEIGHT / 4, qz));
-        boolean eligible = sand ? center.sandy() : center.cold();
-        return eligible ? Math.max(0.45F, coverage) : Math.min(0.20F, coverage);
+        float minimumLand = total / 3.0F;
+        LocalClimate result = new LocalClimate(smoothCoverage(sand / Math.max(minimumLand, sandLand)), smoothCoverage(cold / Math.max(minimumLand, coldLand)));
+        LOCAL_CLIMATES.put(key, result);
+        if (LOCAL_CLIMATES.size() > MAX_CACHED_LOCAL_NODES) {
+            LOCAL_CLIMATES.remove(LOCAL_CLIMATES.keySet().iterator().next());
+        }
+        return result;
+    }
+
+    private static float smoothCoverage(float ratio) {
+        float value = Math.max(0.0F, Math.min(1.0F, (ratio - 0.15F) / 0.60F));
+        return value * value * (3.0F - 2.0F * value);
     }
 
     private static BiomeProperties biomeProperties(ServerLevel level, Holder<Biome> holder) {
         return BIOMES.computeIfAbsent(holder.value(), biome -> {
             String path = holder.unwrapKey().map(key -> key.location().getPath()).orElse("");
-            boolean wet = holder.is(SWAMP) || holder.is(JUNGLE) || holder.is(OCEAN) || holder.is(RIVER) || path.contains("swamp") || path.contains("mangrove") || path.contains("marsh") || path.contains("bayou") || path.contains("fen") || path.contains("bog") || path.contains("rainforest") || path.contains("river") || path.contains("ocean");
+            boolean river = holder.is(RIVER) || path.equals("river") || path.endsWith("_river");
+            boolean wet = holder.is(SWAMP) || holder.is(JUNGLE) || holder.is(OCEAN) || river || path.contains("swamp") || path.contains("mangrove") || path.contains("marsh") || path.contains("bayou") || path.contains("fen") || path.contains("bog") || path.contains("rainforest") || path.contains("river") || path.contains("ocean");
             boolean coast = holder.is(BEACH) || path.contains("beach") || path.contains("shore");
             boolean sandy = !wet && !coast && (holder.is(DESERT) || holder.is(BADLANDS) || holder.is(COMMON_BADLANDS) || path.equals("desert") || path.endsWith("_desert") || path.contains("badlands"));
             float temperature = biome.getBaseTemperature();
@@ -177,7 +228,7 @@ public final class CellClimate {
             } else if (sandy) {
                 downfall = Math.min(downfall, 0.05F);
             }
-            return new BiomeProperties(temperature, downfall, sandy, temperature <= 0.15F && biome.hasPrecipitation());
+            return new BiomeProperties(temperature, downfall, sandy, temperature <= 0.15F && biome.hasPrecipitation(), river);
         });
     }
 
@@ -188,7 +239,10 @@ public final class CellClimate {
     private record CellProperties(ForestClimate forest, float sandCoverage, float coldCoverage) {
     }
 
-    private record BiomeProperties(float temperature, float downfall, boolean sandy, boolean cold) {
+    private record LocalClimate(float sand, float cold) {
+    }
+
+    private record BiomeProperties(float temperature, float downfall, boolean sandy, boolean cold, boolean river) {
     }
 
     public static float fogTimeWeight() {
