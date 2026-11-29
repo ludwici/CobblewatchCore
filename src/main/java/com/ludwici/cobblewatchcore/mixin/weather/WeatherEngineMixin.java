@@ -38,7 +38,7 @@ public abstract class WeatherEngineMixin {
     private void cobblewatch$updateExistingCell(AtmosphericCell cell, long tick, int delta, CallbackInfo ci) {
         cell.climate = CellClimate.sample(cell.key, cell.climate);
         if (ScenarioCatalog.get(cell.state.scenarioId).family() == ScenarioFamily.STABLE) {
-            cell.state.scenarioRemaining = Math.min(cell.state.scenarioRemaining, 16200L);
+            cell.state.scenarioRemaining = Math.min(cell.state.scenarioRemaining, 9600L);
         }
     }
 }

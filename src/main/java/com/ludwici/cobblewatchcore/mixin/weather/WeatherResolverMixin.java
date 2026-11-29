@@ -30,7 +30,7 @@ public abstract class WeatherResolverMixin {
         float from = cobblewatch$density(seed ^ (period * 0x9E3779B97F4A7C15L));
         float to = cobblewatch$density(seed ^ ((period + 1L) * 0x9E3779B97F4A7C15L));
         float density = (float) (from + (to - from) * blend);
-        density *= Math.max(0.30F, 1.0F - state.speed() * 1.2F);
+        density *= Math.max(0.45F, 1.0F - state.speed() * 0.9F);
         float coverage = Math.min(1.0F, (forest.weight() - 1.0F) / 0.4F);
         float atmosphericContribution = (state.humidity - 0.78F) * 2.2F + (state.speed() < 0.15F ? 0.18F : 0.0F);
         return original + (density - atmosphericContribution - original) * coverage;
@@ -39,15 +39,15 @@ public abstract class WeatherResolverMixin {
     @org.spongepowered.asm.mixin.Unique
     private static float cobblewatch$density(long seed) {
         double roll = AtmosphericState.noise(seed);
-        if (roll < 0.45) {
-            return 0.10F + (float) (roll / 0.45 * 0.15);
+        if (roll < 0.35) {
+            return 0.22F + (float) (roll / 0.35 * 0.16);
         }
-        if (roll < 0.75) {
-            return 0.25F + (float) ((roll - 0.45) / 0.30 * 0.20);
+        if (roll < 0.70) {
+            return 0.38F + (float) ((roll - 0.35) / 0.35 * 0.22);
         }
-        if (roll < 0.95) {
-            return 0.45F + (float) ((roll - 0.75) / 0.20 * 0.25);
+        if (roll < 0.92) {
+            return 0.60F + (float) ((roll - 0.70) / 0.22 * 0.20);
         }
-        return 0.70F + (float) ((roll - 0.95) / 0.05 * 0.25);
+        return 0.80F + (float) ((roll - 0.92) / 0.08 * 0.15);
     }
 }
