@@ -43,6 +43,11 @@ public abstract class WeatherEngineMixin {
         return CellClimate.sample(key, fallback);
     }
 
+    @Redirect(method = "snap", at = @At(value = "FIELD", target = "Lcom/ourstory/osweather/simulation/AtmosphericCell;climate:Lcom/ourstory/osweather/climate/ClimateProfile;", opcode = Opcodes.GETFIELD), require = 1)
+    private ClimateProfile cobblewatch$sampleRestoredCell(AtmosphericCell cell) {
+        return CellClimate.sample(cell.key, cell.climate);
+    }
+
     @Inject(method = "query", at = @At("RETURN"), cancellable = true)
     private void cobblewatch$adjustLocalWeather(double x, double z, long tick, ClimateProfile fallback, CallbackInfoReturnable<AtmosphereSnapshot> cir) {
         cir.setReturnValue(RegionalWeather.adjust((WeatherEngine) (Object) this, x, z, tick, fallback, cir.getReturnValue(), this::snap));
