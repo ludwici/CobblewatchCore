@@ -11,8 +11,7 @@
     "weather.ScenarioSelectorMixin",
     "weather.WeatherEngineMixin",
     "rustlingspots.SpotRewardResolverMixin",
-    "weather.WeatherResolverMixin",
-    "weather.OverrideManagerMixin"
+    "weather.WeatherResolverMixin"
   ],
   "injectors": {
     "defaultRequire": 1
