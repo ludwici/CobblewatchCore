@@ -1,0 +1,1 @@
+Added an enhanced regional weather system for OS Weather, with biome-aware climates, variable forest fog, rebalanced rainfall, and seamless transitions for sandstorms and blizzards across biome boundaries.
