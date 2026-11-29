@@ -20,7 +20,7 @@ public final class WeatherBalance {
                 return 0.0F;
             }
             float multiplier = id.contains("sandstorm") ? 12.0F : id.contains("dusty") ? 4.5F : 0.85F;
-            float base = original > 0.0F ? original : 0.12F;
+            float base = scenario.aridWeight();
             return base * multiplier * coverage;
         }
         if (id.contains("blizzard")) {
