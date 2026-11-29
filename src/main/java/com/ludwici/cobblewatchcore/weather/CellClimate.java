@@ -111,11 +111,19 @@ public final class CellClimate {
     }
 
     public static float sandCoverage(ClimateProfile climate) {
+        MinecraftServer current = server;
+        if (current == null || !current.isSameThread()) {
+            return climate.arid() ? 1.0F : 0.0F;
+        }
         CellProperties properties = PROPERTIES.get(climate);
         return properties == null ? (climate.arid() ? 1.0F : 0.0F) : properties.sandCoverage();
     }
 
     public static float coldCoverage(ClimateProfile climate) {
+        MinecraftServer current = server;
+        if (current == null || !current.isSameThread()) {
+            return climate.cold() ? 1.0F : 0.0F;
+        }
         CellProperties properties = PROPERTIES.get(climate);
         return properties == null ? (climate.cold() ? 1.0F : 0.0F) : properties.coldCoverage();
     }
