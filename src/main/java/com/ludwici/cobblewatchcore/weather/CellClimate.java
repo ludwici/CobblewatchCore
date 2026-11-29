@@ -136,14 +136,14 @@ public final class CellClimate {
         ServerLevel level = current.overworld();
         int qx = (int) Math.floor(x / 4.0);
         int qz = (int) Math.floor(z / 4.0);
-        int gx = Math.floorDiv(qx, 8) * 8;
-        int gz = Math.floorDiv(qz, 8) * 8;
-        float fx = (float) ((x / 4.0 - gx) / 8.0);
-        float fz = (float) ((z / 4.0 - gz) / 8.0);
+        int gx = Math.floorDiv(qx, 4) * 4;
+        int gz = Math.floorDiv(qz, 4) * 4;
+        float fx = (float) ((x / 4.0 - gx) / 4.0);
+        float fz = (float) ((z / 4.0 - gz) / 4.0);
         float coverage = 0.0F;
         for (int dx = 0; dx <= 1; dx++) {
             for (int dz = 0; dz <= 1; dz++) {
-                BiomeProperties properties = biomeProperties(level, level.getUncachedNoiseBiome(gx + dx * 8, SAMPLE_HEIGHT / 4, gz + dz * 8));
+                BiomeProperties properties = biomeProperties(level, level.getUncachedNoiseBiome(gx + dx * 4, SAMPLE_HEIGHT / 4, gz + dz * 4));
                 if (sand ? properties.sandy() : properties.cold()) {
                     coverage += (dx == 0 ? 1.0F - fx : fx) * (dz == 0 ? 1.0F - fz : fz);
                 }
@@ -151,7 +151,7 @@ public final class CellClimate {
         }
         BiomeProperties center = biomeProperties(level, level.getUncachedNoiseBiome(qx, SAMPLE_HEIGHT / 4, qz));
         boolean eligible = sand ? center.sandy() : center.cold();
-        return eligible ? Math.max(0.35F, coverage) : Math.min(0.20F, coverage);
+        return eligible ? Math.max(0.45F, coverage) : Math.min(0.20F, coverage);
     }
 
     private static BiomeProperties biomeProperties(ServerLevel level, Holder<Biome> holder) {
