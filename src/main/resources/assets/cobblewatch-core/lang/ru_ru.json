@@ -1,4 +1,7 @@
 {
   "message.cobblewatch-core.rustlingspots.shiny_find": "%1$s обнаружил шайни-зону (%2$s)!",
-  "message.cobblewatch-core.rustlingspots.shiny_encounter": "%1$s обнаружил шайни-зону (%2$s) и встретил шайни-покемона %3$s!"
+  "message.cobblewatch-core.rustlingspots.shiny_encounter": "%1$s обнаружил шайни-зону (%2$s) и встретил шайни-покемона %3$s!",
+  "message.cobblewatch-core.lagcleaner.warning": "Выброшенные предметы будут удалены через %s сек.",
+  "message.cobblewatch-core.lagcleaner.cleared": "Удалено выброшенных предметов: %s.",
+  "message.cobblewatch-core.lagcleaner.manual": "Удалено выброшенных предметов: %1$s. Следующая автоматическая очистка через %2$s мин."
 }

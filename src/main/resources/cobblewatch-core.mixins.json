@@ -12,7 +12,8 @@
     "weather.WeatherEngineMixin",
     "weather.OSWeatherCommandsMixin",
     "rustlingspots.SpotRewardResolverMixin",
-    "weather.WeatherResolverMixin"
+    "weather.WeatherResolverMixin",
+    "lagcleaner.LagCleanerCoreMixin"
   ],
   "injectors": {
     "defaultRequire": 1

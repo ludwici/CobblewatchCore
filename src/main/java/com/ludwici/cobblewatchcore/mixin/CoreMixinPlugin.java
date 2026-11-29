@@ -18,6 +18,9 @@ public final class CoreMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.startsWith("com.ludwici.cobblewatchcore.mixin.rustlingspots.")) {
             return FabricLoader.getInstance().getModContainer("rustlingspots").map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("6.0")).orElse(false);
         }
+        if (mixinClassName.startsWith("com.ludwici.cobblewatchcore.mixin.lagcleaner.")) {
+            return FabricLoader.getInstance().getModContainer("lagcleaner").map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.0.0+1.21.1-fabric")).orElse(false);
+        }
         return true;
     }
 
