@@ -21,7 +21,8 @@
   },
   "client": [
     "client.ClientPacketListenerMixin",
-    "client.BinderScreenMixin"
+    "client.BinderScreenMixin",
+    "weather.ClientWeatherStateMixin"
   ],
   "plugin": "com.ludwici.cobblewatchcore.mixin.CoreMixinPlugin"
 }
