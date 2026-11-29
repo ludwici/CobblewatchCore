@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "Vật phẩm rơi trên mặt đất sẽ bị xóa sau %s giây.",
+  "message.cobblewatch-core.lagcleaner.cleared": "Số vật phẩm rơi đã xóa: %s.",
+  "message.cobblewatch-core.lagcleaner.manual": "Số vật phẩm rơi đã xóa: %1$s. Lần dọn dẹp tự động tiếp theo sau %2$s phút."
+}

@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "Obiectele aruncate vor fi eliminate în %s s.",
+  "message.cobblewatch-core.lagcleaner.cleared": "Obiecte aruncate eliminate: %s.",
+  "message.cobblewatch-core.lagcleaner.manual": "Obiecte aruncate eliminate: %1$s. Următoarea curățare automată în %2$s min."
+}

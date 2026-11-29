@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "Les objets au sol seront supprimés dans %s s.",
+  "message.cobblewatch-core.lagcleaner.cleared": "Objets au sol supprimés : %s.",
+  "message.cobblewatch-core.lagcleaner.manual": "Objets au sol supprimés : %1$s. Prochain nettoyage automatique dans %2$s min."
+}

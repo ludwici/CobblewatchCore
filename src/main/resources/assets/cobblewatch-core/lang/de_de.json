@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "Fallen gelassene Gegenstände werden in %s Sek. entfernt.",
+  "message.cobblewatch-core.lagcleaner.cleared": "Entfernte fallen gelassene Gegenstände: %s.",
+  "message.cobblewatch-core.lagcleaner.manual": "Entfernte fallen gelassene Gegenstände: %1$s. Nächste automatische Bereinigung in %2$s Min."
+}

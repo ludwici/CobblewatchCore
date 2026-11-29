@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "떨어진 아이템이 %s초 후 제거됩니다.",
+  "message.cobblewatch-core.lagcleaner.cleared": "제거된 아이템 수: %s개.",
+  "message.cobblewatch-core.lagcleaner.manual": "제거된 아이템 수: %1$s개. 다음 자동 정리는 %2$s분 후입니다."
+}

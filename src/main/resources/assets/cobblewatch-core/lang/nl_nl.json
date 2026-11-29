@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "Op de grond liggende voorwerpen worden over %s sec. verwijderd.",
+  "message.cobblewatch-core.lagcleaner.cleared": "Verwijderde voorwerpen: %s.",
+  "message.cobblewatch-core.lagcleaner.manual": "Verwijderde voorwerpen: %1$s. Volgende automatische opruiming over %2$s min."
+}

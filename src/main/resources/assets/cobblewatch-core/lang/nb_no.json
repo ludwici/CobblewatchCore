@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "Gjenstander på bakken fjernes om %s sek.",
+  "message.cobblewatch-core.lagcleaner.cleared": "Antall fjernede gjenstander: %s.",
+  "message.cobblewatch-core.lagcleaner.manual": "Antall fjernede gjenstander: %1$s. Neste automatiske opprydding om %2$s min."
+}

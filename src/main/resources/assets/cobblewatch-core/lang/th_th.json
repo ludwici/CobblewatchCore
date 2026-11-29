@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "ไอเทมที่ตกอยู่จะถูกลบในอีก %s วินาที",
+  "message.cobblewatch-core.lagcleaner.cleared": "จำนวนไอเทมที่ตกอยู่ที่ถูกลบ: %s",
+  "message.cobblewatch-core.lagcleaner.manual": "จำนวนไอเทมที่ตกอยู่ที่ถูกลบ: %1$s การล้างอัตโนมัติครั้งถัดไปในอีก %2$s นาที"
+}

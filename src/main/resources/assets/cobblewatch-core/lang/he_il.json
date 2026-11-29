@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "החפצים שנזרקו על הקרקע יוסרו בעוד %s שניות.",
+  "message.cobblewatch-core.lagcleaner.cleared": "מספר החפצים שהוסרו: %s.",
+  "message.cobblewatch-core.lagcleaner.manual": "מספר החפצים שהוסרו: %1$s. הניקוי האוטומטי הבא בעוד %2$s דקות."
+}

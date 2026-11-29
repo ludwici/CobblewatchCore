@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "掉落物將在 %s 秒後清除。",
+  "message.cobblewatch-core.lagcleaner.cleared": "已清除掉落物：%s。",
+  "message.cobblewatch-core.lagcleaner.manual": "已清除掉落物：%1$s。下次自動清理將在 %2$s 分鐘後進行。"
+}

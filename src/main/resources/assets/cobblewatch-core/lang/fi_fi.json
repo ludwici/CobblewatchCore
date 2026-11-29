@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "Pudonneet esineet poistetaan %s sekunnin kuluttua.",
+  "message.cobblewatch-core.lagcleaner.cleared": "Poistettujen esineiden määrä: %s.",
+  "message.cobblewatch-core.lagcleaner.manual": "Poistettujen esineiden määrä: %1$s. Seuraava automaattinen siivous %2$s minuutin kuluttua."
+}

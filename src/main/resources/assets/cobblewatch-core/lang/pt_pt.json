@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "Os itens largados serão removidos dentro de %s s.",
+  "message.cobblewatch-core.lagcleaner.cleared": "Itens largados removidos: %s.",
+  "message.cobblewatch-core.lagcleaner.manual": "Itens largados removidos: %1$s. Próxima limpeza automática dentro de %2$s min."
+}

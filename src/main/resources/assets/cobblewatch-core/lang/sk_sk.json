@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "Odhodené predmety budú odstránené o %s s.",
+  "message.cobblewatch-core.lagcleaner.cleared": "Počet odstránených odhodených predmetov: %s.",
+  "message.cobblewatch-core.lagcleaner.manual": "Počet odstránených odhodených predmetov: %1$s. Ďalšie automatické čistenie o %2$s min."
+}

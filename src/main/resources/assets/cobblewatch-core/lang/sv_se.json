@@ -1,0 +1,5 @@
+{
+  "message.cobblewatch-core.lagcleaner.warning": "Tappade föremål tas bort om %s sek.",
+  "message.cobblewatch-core.lagcleaner.cleared": "Antal borttagna föremål: %s.",
+  "message.cobblewatch-core.lagcleaner.manual": "Antal borttagna föremål: %1$s. Nästa automatiska rensning om %2$s min."
+}
