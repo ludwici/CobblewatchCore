@@ -1,40 +1,45 @@
 package com.ludwici.cobblewatchcore.weather;
 
 import com.ourstory.osweather.api.weather.AtmosphereSnapshot;
+import com.ourstory.osweather.climate.ClimateProfile;
 import com.ourstory.osweather.simulation.AtmosphericCell;
 import com.ourstory.osweather.simulation.CellKey;
 import com.ourstory.osweather.simulation.WeatherEngine;
-import com.ourstory.osweather.simulation.WeatherResolver;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.lang.reflect.Constructor;
-import java.lang.reflect.RecordComponent;
-import java.util.Arrays;
 
 public final class RegionalWeather {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger("CobblewatchCore/Weather");
     private static final float MIN_REGIONAL_WEIGHT = 0.20F;
-    private static final float EXTREME_THRESHOLD = 0.48F;
     private static final int CELL_SIZE = 512;
-    private static final SnapshotCopy SNAPSHOTS = SnapshotCopy.create();
 
     private RegionalWeather() {
     }
 
-    public static AtmosphereSnapshot adjust(WeatherEngine engine, double x, double z, long tick, AtmosphereSnapshot original) {
+    @FunctionalInterface
+    public interface SnapshotSampler {
+        AtmosphereSnapshot sample(CellKey key, long tick, ClimateProfile fallback);
+    }
+
+    public static AtmosphereSnapshot adjust(WeatherEngine engine, double x, double z, long tick, ClimateProfile fallback, AtmosphereSnapshot original, SnapshotSampler sampler) {
         float localSand = CellClimate.localSand(x, z);
         float localCold = CellClimate.localCold(x, z);
-        if (localSand < 0.0F || localCold < 0.0F || SNAPSHOTS == null) {
+        if (localSand < 0.0F || localCold < 0.0F) {
             return original;
         }
 
-        CellKey center = CellKey.fromBlock(x, z);
+        double gridX = x / CELL_SIZE - 0.5;
+        double gridZ = z / CELL_SIZE - 0.5;
+        int ix = (int) Math.floor(gridX);
+        int iz = (int) Math.floor(gridZ);
+        float fx = smooth((float) (gridX - ix));
+        float fz = smooth((float) (gridZ - iz));
+
         float sandWeight = 0.0F;
         float sandSum = 0.0F;
-        float snowWeight = 0.0F;
-        float snowSum = 0.0F;
+        float coldWeight = 0.0F;
+        float blizzardRain = 0.0F;
+        float blizzardSnow = 0.0F;
+        float ordinaryRain = 0.0F;
+        float ordinarySnow = 0.0F;
         float strongestSand = 0.0F;
         float strongestBlizzard = 0.0F;
         float strongestNormal = -1.0F;
@@ -42,33 +47,38 @@ public final class RegionalWeather {
         AtmosphereSnapshot blizzardSource = null;
         AtmosphereSnapshot normalSource = null;
 
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                CellKey key = new CellKey(center.x() + dx, center.z() + dz);
-                AtmosphericCell cell = engine.cells().get(key);
-                float spatial = spatialWeight(x, key.x()) * spatialWeight(z, key.z());
-                if (cell == null || spatial <= 0.0F) {
+        for (int dx = 0; dx <= 1; dx++) {
+            for (int dz = 0; dz <= 1; dz++) {
+                float spatial = (dx == 0 ? 1.0F - fx : fx) * (dz == 0 ? 1.0F - fz : fz);
+                if (spatial <= 0.0F) {
                     continue;
                 }
-
-                var climate = CellClimate.sample(key, cell.climate);
-                AtmosphereSnapshot raw = WeatherResolver.resolve(cell.state, climate, tick);
+                CellKey key = new CellKey(ix + dx, iz + dz);
+                AtmosphericCell cell = engine.cells().get(key);
+                ClimateProfile climate = CellClimate.sample(key, cell == null ? fallback : cell.climate);
+                AtmosphereSnapshot raw = sampler.sample(key, tick, climate);
                 float sandy = spatial * Math.min(1.0F, CellClimate.sandCoverage(climate) * 4.0F);
                 float cold = spatial * Math.min(1.0F, CellClimate.coldCoverage(climate) * 4.0F);
+
                 sandWeight += sandy;
                 sandSum += sandy * raw.sandstorm();
-                snowWeight += cold;
-                snowSum += cold * raw.snow();
-
+                coldWeight += cold;
                 float sandStrength = sandy * raw.sandstorm();
-                if (sandStrength > strongestSand && isSand(raw)) {
+                if (sandStrength > strongestSand) {
                     strongestSand = sandStrength;
                     sandSource = raw;
                 }
-                float blizzardStrength = cold * raw.snow();
-                if (blizzardStrength > strongestBlizzard && isBlizzard(raw)) {
-                    strongestBlizzard = blizzardStrength;
-                    blizzardSource = raw;
+                if (isBlizzard(raw)) {
+                    blizzardRain += cold * raw.precipitation();
+                    blizzardSnow += cold * raw.precipitation() * raw.snow();
+                    float strength = cold * raw.precipitation() * raw.snow();
+                    if (strength > strongestBlizzard) {
+                        strongestBlizzard = strength;
+                        blizzardSource = raw;
+                    }
+                } else {
+                    ordinaryRain += spatial * raw.precipitation();
+                    ordinarySnow += spatial * raw.precipitation() * raw.snow();
                 }
                 if (spatial > strongestNormal && !isSand(raw) && !isBlizzard(raw)) {
                     strongestNormal = spatial;
@@ -78,113 +88,87 @@ public final class RegionalWeather {
         }
 
         float sand = localSand * clamp(sandSum / Math.max(MIN_REGIONAL_WEIGHT, sandWeight));
-        boolean blizzard = isBlizzard(original) || blizzardSource != null;
-        float snow = blizzard ? localCold * clamp(snowSum / Math.max(MIN_REGIONAL_WEIGHT, snowWeight)) : original.snow();
+        boolean hasBlizzard = blizzardSource != null || isBlizzard(original);
+        float precipitation = original.precipitation();
+        float snow = original.snow();
+        float blizzardIntensity = 0.0F;
+        if (hasBlizzard) {
+            float factor = localCold / Math.max(MIN_REGIONAL_WEIGHT, coldWeight);
+            float stormPrecipitation = clamp(blizzardRain * factor);
+            blizzardIntensity = Math.min(stormPrecipitation, blizzardSnow * factor);
+            float total = ordinaryRain + stormPrecipitation;
+            precipitation = clamp(total);
+            snow = total > 0.001F ? clamp((ordinarySnow + blizzardIntensity) / total) : 0.0F;
+        }
 
-        String weather = original.weatherId();
+        boolean sandstorm = sand > 0.35F && sandSource != null;
+        boolean blizzard = !sandstorm && blizzardSource != null && blizzardIntensity > 0.12F && snow > 0.45F;
+        float windX = original.windX();
+        float windZ = original.windZ();
+        float fog = original.fog();
+        if (sandSource != null && sand > 0.0F) {
+            windX = lerp(windX, sandSource.windX(), sand);
+            windZ = lerp(windZ, sandSource.windZ(), sand);
+            fog = lerp(fog, sandSource.fog(), sand);
+        }
+        if (blizzardSource != null && blizzardIntensity > 0.0F) {
+            windX = lerp(windX, blizzardSource.windX(), blizzardIntensity);
+            windZ = lerp(windZ, blizzardSource.windZ(), blizzardIntensity);
+        }
+        float thunder = original.thunder();
+        String weather = weatherId(sandstorm, blizzard, precipitation, snow, thunder, fog, original.cloudCover());
         String scenario = original.scenarioId();
-        AtmosphereSnapshot extreme = null;
-        float intensity = 0.0F;
-        if (sand >= EXTREME_THRESHOLD && sandSource != null) {
-            extreme = sandSource;
-            intensity = sand;
-        } else if (blizzard && snow >= EXTREME_THRESHOLD && blizzardSource != null) {
-            extreme = blizzardSource;
-            intensity = snow;
-        }
-        if (extreme != null) {
-            weather = extreme.weatherId();
-            scenario = extreme.scenarioId();
+        if (sandstorm) {
+            scenario = sandSource.scenarioId();
+        } else if (blizzard) {
+            scenario = blizzardSource.scenarioId();
         } else if (isSand(original) || isBlizzard(original)) {
-            AtmosphereSnapshot replacement = normalSource == null ? AtmosphereSnapshot.CLEAR : normalSource;
-            weather = replacement.weatherId();
-            scenario = replacement.scenarioId();
+            scenario = normalSource == null ? "osweather:clear_stable" : normalSource.scenarioId();
         }
-        if (weather.equals(original.weatherId()) && scenario.equals(original.scenarioId()) && Math.abs(sand - original.sandstorm()) < 0.001F && Math.abs(snow - original.snow()) < 0.001F && extreme == null) {
-            return original;
-        }
-        return SNAPSHOTS.copy(original, weather, scenario, sand, snow, extreme, intensity);
+
+        float visibility = clamp(1.0F - fog * 0.62F - sand * 0.82F - blizzardIntensity * 0.52F - precipitation * 0.08F);
+        return new AtmosphereSnapshot(weather, scenario, original.temperatureC(), original.humidity(), original.pressureHpa(), windX, windZ, original.cloudCover(), precipitation, thunder, fog, sand, snow, visibility, tick);
     }
 
-    private static float spatialWeight(double position, int cell) {
-        return (float) Math.max(0.0, 1.0 - Math.abs(position - (cell * (double) CELL_SIZE + CELL_SIZE / 2.0)) / CELL_SIZE);
+    static String weatherId(boolean sandstorm, boolean blizzard, float precipitation, float snow, float thunder, float fog, float clouds) {
+        if (sandstorm) {
+            return "osweather:sandstorm";
+        }
+        if (blizzard) {
+            return "osweather:blizzard";
+        }
+        if (precipitation > 0.12F && snow > 0.5F) {
+            return precipitation > 0.72F ? "osweather:heavy_snow" : precipitation > 0.38F ? "osweather:snow" : "osweather:light_snow";
+        }
+        if (thunder > 0.38F) {
+            return "osweather:thunderstorm";
+        }
+        if (precipitation > 0.12F) {
+            return precipitation > 0.72F ? "osweather:heavy_rain" : precipitation > 0.38F ? "osweather:rain" : "osweather:light_rain";
+        }
+        if (fog > 0.45F) {
+            return "osweather:fog";
+        }
+        return clouds > 0.78F ? "osweather:overcast" : clouds > 0.48F ? "osweather:cloudy" : clouds > 0.22F ? "osweather:few_clouds" : "osweather:clear";
     }
 
     private static boolean isSand(AtmosphereSnapshot snapshot) {
-        return snapshot.weatherId().contains("sandstorm");
+        return snapshot.scenarioId().contains("sandstorm") || snapshot.scenarioId().contains("dusty") || snapshot.weatherId().contains("sandstorm");
     }
 
     private static boolean isBlizzard(AtmosphereSnapshot snapshot) {
-        return snapshot.weatherId().contains("blizzard");
+        return snapshot.scenarioId().contains("blizzard") || snapshot.weatherId().contains("blizzard");
+    }
+
+    private static float smooth(float value) {
+        return value * value * (3.0F - 2.0F * value);
+    }
+
+    private static float lerp(float from, float to, float weight) {
+        return from + (to - from) * weight;
     }
 
     private static float clamp(float value) {
         return Math.max(0.0F, Math.min(1.0F, value));
-    }
-
-    private static final class SnapshotCopy {
-
-        private final RecordComponent[] components;
-        private final Constructor<AtmosphereSnapshot> constructor;
-        private boolean failed;
-
-        private SnapshotCopy(RecordComponent[] components, Constructor<AtmosphereSnapshot> constructor) {
-            this.components = components;
-            this.constructor = constructor;
-        }
-
-        private static SnapshotCopy create() {
-            try {
-                RecordComponent[] components = AtmosphereSnapshot.class.getRecordComponents();
-                if (components == null) {
-                    throw new IllegalStateException("AtmosphereSnapshot is not a record");
-                }
-                for (String required : new String[]{"weatherId", "scenarioId", "sandstorm", "snow"}) {
-                    if (Arrays.stream(components).noneMatch(component -> component.getName().equals(required))) {
-                        throw new IllegalStateException("Missing snapshot component " + required);
-                    }
-                }
-                Class<?>[] types = Arrays.stream(components).map(RecordComponent::getType).toArray(Class<?>[]::new);
-                return new SnapshotCopy(components, AtmosphereSnapshot.class.getConstructor(types));
-            } catch (ReflectiveOperationException | RuntimeException error) {
-                LOGGER.error("Cannot install the regional OS Weather snapshot filter; native blending remains active", error);
-                return null;
-            }
-        }
-
-        private AtmosphereSnapshot copy(AtmosphereSnapshot original, String weather, String scenario, float sand, float snow, AtmosphereSnapshot extreme, float intensity) {
-            if (failed) {
-                return original;
-            }
-            try {
-                Object[] values = new Object[components.length];
-                for (int i = 0; i < components.length; i++) {
-                    RecordComponent component = components[i];
-                    Object value = component.getAccessor().invoke(original);
-                    switch (component.getName()) {
-                        case "weatherId" -> value = weather;
-                        case "scenarioId" -> value = scenario;
-                        case "sandstorm" -> value = sand;
-                        case "snow" -> value = snow;
-                        case "windX", "windZ", "fog" -> {
-                            if (extreme != null && value instanceof Float from) {
-                                Object other = component.getAccessor().invoke(extreme);
-                                if (other instanceof Float to) {
-                                    value = from + (to - from) * intensity;
-                                }
-                            }
-                        }
-                        default -> {
-                        }
-                    }
-                    values[i] = value;
-                }
-                return constructor.newInstance(values);
-            } catch (ReflectiveOperationException | RuntimeException error) {
-                failed = true;
-                LOGGER.error("Regional OS Weather snapshot filter failed; native blending remains active", error);
-                return original;
-            }
-        }
     }
 }
