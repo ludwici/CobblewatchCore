@@ -1,6 +1,8 @@
 package com.ludwici.cobblewatchcore.mixin.weather;
 
 import com.ludwici.cobblewatchcore.weather.CellClimate;
+import com.ludwici.cobblewatchcore.weather.RegionalWeather;
+import com.ourstory.osweather.api.weather.AtmosphereSnapshot;
 import com.ourstory.osweather.climate.ClimateProfile;
 import com.ourstory.osweather.scenario.ScenarioCatalog;
 import com.ourstory.osweather.scenario.ScenarioFamily;
@@ -15,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = WeatherEngine.class, remap = false)
 public abstract class WeatherEngineMixin {
@@ -34,10 +37,19 @@ public abstract class WeatherEngineMixin {
         return CellClimate.sample(key, fallback);
     }
 
+    @Inject(method = "query", at = @At("RETURN"), cancellable = true)
+    private void cobblewatch$adjustLocalWeather(double x, double z, long tick, ClimateProfile fallback, CallbackInfoReturnable<AtmosphereSnapshot> cir) {
+        cir.setReturnValue(RegionalWeather.adjust((WeatherEngine) (Object) this, x, z, tick, cir.getReturnValue()));
+    }
+
     @Inject(method = "stepCell", at = @At("HEAD"))
     private void cobblewatch$updateExistingCell(AtmosphericCell cell, long tick, int delta, CallbackInfo ci) {
         cell.climate = CellClimate.sample(cell.key, cell.climate);
-        if (ScenarioCatalog.get(cell.state.scenarioId).family() == ScenarioFamily.STABLE) {
+        var scenario = ScenarioCatalog.get(cell.state.scenarioId);
+        if ((scenario.family() == ScenarioFamily.DRY && scenario.tendency().sandBias() > 0.0F && CellClimate.sandCoverage(cell.climate) <= 0.0F) || (scenario.id().contains("blizzard") && CellClimate.coldCoverage(cell.climate) <= 0.0F)) {
+            cell.state.scenarioRemaining = 0L;
+        }
+        if (scenario.family() == ScenarioFamily.STABLE) {
             cell.state.scenarioRemaining = Math.min(cell.state.scenarioRemaining, 9600L);
         }
     }
