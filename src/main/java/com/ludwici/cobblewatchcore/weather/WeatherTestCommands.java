@@ -3,7 +3,9 @@ package com.ludwici.cobblewatchcore.weather;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.ourstory.osweather.OSWeather;
 import com.ourstory.osweather.api.weather.AtmosphereSnapshot;
+import com.ourstory.osweather.api.weather.WeatherContext;
 import com.ourstory.osweather.platform.MinecraftWeatherService;
 import com.ourstory.osweather.scenario.AtmosphereTendency;
 import com.ourstory.osweather.scenario.ScenarioCatalog;
@@ -33,6 +35,7 @@ public final class WeatherTestCommands {
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(
                 Commands.literal("cwweather").requires(source -> source.hasPermission(2))
                         .then(Commands.literal("status").executes(context -> status(context.getSource())))
+                        .then(Commands.literal("verify").executes(context -> verify(context.getSource())))
                         .then(Commands.literal("next")
                                 .executes(context -> change(context.getSource(), null, 0))
                                 .then(Commands.argument("radius", IntegerArgumentType.integer(0, 2))
@@ -183,6 +186,43 @@ public final class WeatherTestCommands {
         source.sendSuccess(() -> Component.literal("Cell: " + format(raw)), false);
         source.sendSuccess(() -> Component.literal("Server regional result (before personal overrides): " + format(blended)), false);
         return 1;
+    }
+
+    private static int verify(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        if (service(source, player) == null) {
+            return 0;
+        }
+        double x = player.getX();
+        double y = player.getY();
+        double z = player.getZ();
+        long tick = player.level().getGameTime();
+        WeatherContext reference = new WeatherContext("minecraft:overworld", player.getUUID(), x, y, z, tick);
+        AtmosphereSnapshot visual = OSWeather.api().visualWeather(reference);
+        AtmosphereSnapshot gameplay = OSWeather.api().gameplayWeather(reference);
+        int checked = 0;
+        int mismatches = 0;
+        for (ServerPlayer other : source.getServer().getPlayerList().getPlayers()) {
+            if (other.level().dimension() != Level.OVERWORLD || other.getUUID().equals(player.getUUID())) {
+                continue;
+            }
+            WeatherContext context = new WeatherContext("minecraft:overworld", other.getUUID(), x, y, z, tick);
+            boolean visualEqual = visual.equals(OSWeather.api().visualWeather(context));
+            boolean gameplayEqual = gameplay.equals(OSWeather.api().gameplayWeather(context));
+            checked++;
+            if (!visualEqual || !gameplayEqual) {
+                mismatches++;
+            }
+            source.sendSuccess(() -> Component.literal(other.getGameProfile().getName() + " at identical query position: visual=" + visualEqual + ", gameplay=" + gameplayEqual), false);
+        }
+        if (checked == 0) {
+            source.sendFailure(Component.literal("A second online Overworld player is required for a player-context comparison."));
+            return 0;
+        }
+        int count = checked;
+        int failures = mismatches;
+        source.sendSuccess(() -> Component.literal("Same-position, same-tick API comparison: " + (count - failures) + "/" + count + " matched. Reference: " + format(visual)), false);
+        return failures == 0 ? checked : 0;
     }
 
     private static String format(AtmosphereSnapshot snapshot) {
