@@ -1,1 +1,1 @@
-Added an enhanced regional weather system for OS Weather, with biome-aware climates, variable forest fog, rebalanced rainfall, and seamless transitions for sandstorms and blizzards across biome boundaries.
+Added localization for LagCleaner notifications in 38 language variants, including cleanup warnings, cleanup results, and manual cleanup messages.
