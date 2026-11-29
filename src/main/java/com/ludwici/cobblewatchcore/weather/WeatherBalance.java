@@ -14,11 +14,27 @@ public final class WeatherBalance {
 
     public static float weight(WeatherScenario scenario, ClimateProfile climate, float original) {
         String id = scenario.id();
+        if (scenario.family() == ScenarioFamily.DRY && scenario.tendency().sandBias() > 0.0F) {
+            float coverage = CellClimate.sandCoverage(climate);
+            if (coverage <= 0.0F) {
+                return 0.0F;
+            }
+            float multiplier = id.contains("sandstorm") ? 12.0F : id.contains("dusty") ? 4.5F : 0.85F;
+            float base = original > 0.0F ? original : 0.12F;
+            return base * multiplier * coverage;
+        }
+        if (id.contains("blizzard")) {
+            float coverage = CellClimate.coldCoverage(climate);
+            if (coverage <= 0.0F) {
+                return 0.0F;
+            }
+            if (original <= 0.0F) {
+                original = scenario.coldWeight();
+            }
+            return original * 3.0F * coverage;
+        }
         if (climate.arid() && scenario.family() == ScenarioFamily.COLD) {
             return 0.0F;
-        }
-        if (original <= 0.0F && id.contains("blizzard") && climate.biomeTemperature() <= 0.15F && !climate.arid()) {
-            original = scenario.coldWeight();
         }
         if (original <= 0.0F) {
             return 0.0F;
