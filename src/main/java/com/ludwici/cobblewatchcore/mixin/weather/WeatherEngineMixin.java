@@ -12,6 +12,7 @@ import com.ourstory.osweather.simulation.ClimateAnchor;
 import com.ourstory.osweather.simulation.WeatherEngine;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -21,6 +22,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = WeatherEngine.class, remap = false)
 public abstract class WeatherEngineMixin {
+
+    @Shadow
+    private AtmosphereSnapshot snap(CellKey key, long tick, ClimateProfile fallback) {
+        throw new AssertionError();
+    }
 
     @Redirect(method = "lambda$update$0", at = @At(value = "INVOKE", target = "Lcom/ourstory/osweather/simulation/ClimateAnchor;climate()Lcom/ourstory/osweather/climate/ClimateProfile;"), require = 2)
     private ClimateProfile cobblewatch$sampleNewCell(ClimateAnchor receiver, ClimateAnchor anchor, long tick, CellKey key) {
@@ -39,7 +45,7 @@ public abstract class WeatherEngineMixin {
 
     @Inject(method = "query", at = @At("RETURN"), cancellable = true)
     private void cobblewatch$adjustLocalWeather(double x, double z, long tick, ClimateProfile fallback, CallbackInfoReturnable<AtmosphereSnapshot> cir) {
-        cir.setReturnValue(RegionalWeather.adjust((WeatherEngine) (Object) this, x, z, tick, cir.getReturnValue()));
+        cir.setReturnValue(RegionalWeather.adjust((WeatherEngine) (Object) this, x, z, tick, fallback, cir.getReturnValue(), this::snap));
     }
 
     @Inject(method = "stepCell", at = @At("HEAD"))
