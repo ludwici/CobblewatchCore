@@ -10,6 +10,7 @@
     "weather.WeatherScenarioMixin",
     "weather.ScenarioSelectorMixin",
     "weather.WeatherEngineMixin",
+    "weather.OSWeatherCommandsMixin",
     "rustlingspots.SpotRewardResolverMixin",
     "weather.WeatherResolverMixin"
   ],
