@@ -15,6 +15,11 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(value = WeatherResolver.class, remap = false)
 public abstract class WeatherResolverMixin {
 
+    @Redirect(method = "resolve", at = @At(value = "INVOKE", target = "Lcom/ourstory/osweather/climate/ClimateProfile;arid()Z", ordinal = 1), require = 1)
+    private static boolean cobblewatch$allowSandInMixedCell(ClimateProfile climate) {
+        return CellClimate.sandCoverage(climate) > 0.0F;
+    }
+
     @Redirect(method = "resolve", at = @At(value = "INVOKE", target = "Lcom/ourstory/osweather/scenario/AtmosphereTendency;fogBias()F"))
     private static float cobblewatch$varyForestFog(AtmosphereTendency tendency, AtmosphericState state, ClimateProfile climate, long tick) {
         ForestClimate forest = CellClimate.forest(climate);
