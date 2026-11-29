@@ -40,6 +40,7 @@ public final class RegionalWeather {
         float blizzardSnow = 0.0F;
         float ordinaryRain = 0.0F;
         float ordinarySnow = 0.0F;
+        boolean hasBlizzard = false;
         float strongestSand = 0.0F;
         float strongestBlizzard = 0.0F;
         float strongestNormal = -1.0F;
@@ -69,6 +70,7 @@ public final class RegionalWeather {
                     sandSource = raw;
                 }
                 if (isBlizzard(raw)) {
+                    hasBlizzard = true;
                     blizzardRain += cold * raw.precipitation();
                     blizzardSnow += cold * raw.precipitation() * raw.snow();
                     float strength = cold * raw.precipitation() * raw.snow();
@@ -88,7 +90,7 @@ public final class RegionalWeather {
         }
 
         float sand = localSand * clamp(sandSum / Math.max(MIN_REGIONAL_WEIGHT, sandWeight));
-        boolean hasBlizzard = blizzardSource != null || isBlizzard(original);
+        hasBlizzard = hasBlizzard || isBlizzard(original);
         float precipitation = original.precipitation();
         float snow = original.snow();
         float blizzardIntensity = 0.0F;
@@ -102,7 +104,7 @@ public final class RegionalWeather {
         }
 
         boolean sandstorm = sand > 0.35F && sandSource != null;
-        boolean blizzard = !sandstorm && blizzardSource != null && blizzardIntensity > 0.12F && snow > 0.45F;
+        boolean blizzard = !sandstorm && localCold > 0.35F && blizzardSource != null && blizzardIntensity > 0.12F && snow > 0.45F;
         float windX = original.windX();
         float windZ = original.windZ();
         float fog = original.fog();
@@ -115,6 +117,7 @@ public final class RegionalWeather {
             windX = lerp(windX, blizzardSource.windX(), blizzardIntensity);
             windZ = lerp(windZ, blizzardSource.windZ(), blizzardIntensity);
         }
+        fog *= 1.0F - 0.65F * localSand;
         float thunder = original.thunder();
         String weather = weatherId(sandstorm, blizzard, precipitation, snow, thunder, fog, original.cloudCover());
         String scenario = original.scenarioId();
