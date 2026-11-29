@@ -160,6 +160,7 @@ public final class WeatherTestCommands {
                 "Cell %d,%d | center %d,%d | %s / %s | forest x%.2f | remaining %d ticks",
                 key.x(), key.z(), x, z, cell.climate.thermal(), cell.climate.moisture(), CellClimate.forest(cell.climate).weight(), cell.state.scenarioRemaining)), false);
         source.sendSuccess(() -> Component.literal("Player biome: " + player.serverLevel().getBiome(player.blockPosition()).unwrapKey().map(value -> value.location().toString()).orElse("unknown")), false);
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Position %.2f, %.2f, %.2f | local sand mask=%.2f | local cold mask=%.2f | tick=%d", player.getX(), player.getY(), player.getZ(), CellClimate.localSand(player.getX(), player.getZ()), CellClimate.localCold(player.getX(), player.getZ()), tick)), false);
         WeatherScenario sandstorm = ScenarioCatalog.all().stream().filter(value -> shortId(value.id()).equals("sandstorm")).findFirst().orElse(null);
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
@@ -175,12 +176,12 @@ public final class WeatherTestCommands {
                 float weight = sandstorm == null ? 0.0F : sandstorm.climateWeight(nearby.climate);
                 AtmosphereSnapshot snapshot = WeatherResolver.resolve(nearby.state, nearby.climate, tick);
                 source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                        "Cell %d,%d | %s | %s/%s | sandstorm weight=%.2f | %s",
-                        neighbor.x(), neighbor.z(), biome, nearby.climate.thermal(), nearby.climate.moisture(), weight, format(snapshot))), false);
+                        "Cell %d,%d | center %s | %s/%s | sand coverage=%.2f | cold coverage=%.2f | sandstorm weight=%.2f | %s",
+                        neighbor.x(), neighbor.z(), biome, nearby.climate.thermal(), nearby.climate.moisture(), CellClimate.sandCoverage(nearby.climate), CellClimate.coldCoverage(nearby.climate), weight, format(snapshot))), false);
             }
         }
         source.sendSuccess(() -> Component.literal("Cell: " + format(raw)), false);
-        source.sendSuccess(() -> Component.literal("Local blend (before personal overrides): " + format(blended)), false);
+        source.sendSuccess(() -> Component.literal("Server regional result (before personal overrides): " + format(blended)), false);
         return 1;
     }
 
