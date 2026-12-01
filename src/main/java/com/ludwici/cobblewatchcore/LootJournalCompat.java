@@ -1,24 +1,18 @@
 package com.ludwici.cobblewatchcore;
 
-import dev.obscuria.lootjournal.LootJournalHelper;
-import dev.obscuria.lootjournal.config.Config;
+import dev.obscuria.loot_journal.api.LootJournalClientApi;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
-import org.jetbrains.annotations.Nullable;
 
 public class LootJournalCompat {
     public static void handleSetSlotPacket(ClientboundContainerSetSlotPacket packet) {
-        if (!Config.ENABLE_LOOT_JOURNAL.get()) {
-            return;
-        }
         if (packet.getContainerId() != -2) {
             return;
         }
-        Minecraft instance = Minecraft.getInstance();
-        @Nullable var owner = instance.player;
-        if (owner == null) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) {
             return;
         }
-        LootJournalHelper.pickupItem(owner, packet.getItem());
+        LootJournalClientApi.notifyItemPicked(player, packet.getItem());
     }
 }

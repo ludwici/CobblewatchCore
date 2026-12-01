@@ -45,10 +45,10 @@ dependencies {
 
 	modImplementation "com.cobblemon:fabric:$rootProject.cobblemon_version"
 
-	modImplementation "curse.maven:fragmentum-fabric-1123974:9202575"
+	modImplementation "curse.maven:fragmentum-fabric-1123974:9938079"
 	modApi("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${config_version}")
 	modImplementation("dev.isxander:yet-another-config-lib:${yacl_version}+${minecraft_version}-fabric")
-	modImplementation "curse.maven:loot-journal-fabric-1120388:8922054"
+	modImplementation "curse.maven:loot-journal-fabric-1120388:9938460"
 	modImplementation "software.bernie.geckolib:geckolib-fabric-$rootProject.geckolib_version"
 	modImplementation "curse.maven:cobbledgacha-1419903:7787788"
 	modImplementation "curse.maven:cobblemon-cards-1565166:9795627"

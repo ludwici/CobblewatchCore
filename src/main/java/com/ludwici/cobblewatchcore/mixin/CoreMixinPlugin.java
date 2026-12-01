@@ -1,6 +1,7 @@
 package com.ludwici.cobblewatchcore.mixin;
 
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.SemanticVersion;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -20,6 +21,9 @@ public final class CoreMixinPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName.startsWith("com.ludwici.cobblewatchcore.mixin.lagcleaner.")) {
             return FabricLoader.getInstance().getModContainer("lagcleaner").map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.0.0+1.21.1-fabric")).orElse(false);
+        }
+        if (mixinClassName.equals("com.ludwici.cobblewatchcore.mixin.client.ClientPacketListenerMixin")) {
+            return FabricLoader.getInstance().getModContainer("loot_journal").map(mod -> mod.getMetadata().getVersion() instanceof SemanticVersion version && version.getVersionComponent(0) == 7).orElse(false);
         }
         return true;
     }
