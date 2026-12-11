@@ -1,7 +1,6 @@
 package com.ludwici.cobblewatchcore.mixin;
 
 import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.SemanticVersion;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -14,16 +13,16 @@ public final class CoreMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.startsWith("com.ludwici.cobblewatchcore.mixin.weather.")) {
-            return FabricLoader.getInstance().getModContainer("osweather").map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.1")).orElse(false);
+            return FabricLoader.getInstance().isModLoaded("osweather");
         }
         if (mixinClassName.startsWith("com.ludwici.cobblewatchcore.mixin.rustlingspots.")) {
-            return FabricLoader.getInstance().getModContainer("rustlingspots").map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("6.0")).orElse(false);
+            return FabricLoader.getInstance().isModLoaded("rustlingspots");
         }
         if (mixinClassName.startsWith("com.ludwici.cobblewatchcore.mixin.lagcleaner.")) {
-            return FabricLoader.getInstance().getModContainer("lagcleaner").map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.0.0+1.21.1-fabric")).orElse(false);
+            return FabricLoader.getInstance().isModLoaded("lagcleaner");
         }
         if (mixinClassName.equals("com.ludwici.cobblewatchcore.mixin.client.ClientPacketListenerMixin")) {
-            return FabricLoader.getInstance().getModContainer("loot_journal").map(mod -> mod.getMetadata().getVersion() instanceof SemanticVersion version && version.getVersionComponent(0) == 7).orElse(false);
+            return FabricLoader.getInstance().getModContainer("loot_journal").flatMap(mod -> mod.findPath("dev/obscuria/loot_journal/api/LootJournalClientApi.class")).isPresent();
         }
         return true;
     }

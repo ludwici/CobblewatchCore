@@ -31,6 +31,6 @@
 		"java": ">=21",
 		"fabric-api": "*",
 		"cobblemon": ">=1.8.4",
-		"cobblemon-cards": "2.1.0"
+		"cobblemon-cards": ">=2.1.0"
 	}
 }

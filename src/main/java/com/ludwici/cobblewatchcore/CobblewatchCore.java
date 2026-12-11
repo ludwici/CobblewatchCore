@@ -14,7 +14,7 @@ public class CobblewatchCore implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		Payloads.register();
-		if (FabricLoader.getInstance().getModContainer("osweather").map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.1")).orElse(false)) {
+		if (FabricLoader.getInstance().isModLoaded("osweather")) {
 			CellClimate.register();
 			WeatherTestCommands.register();
 		}
