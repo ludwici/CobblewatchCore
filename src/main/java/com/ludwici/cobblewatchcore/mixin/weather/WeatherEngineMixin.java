@@ -28,7 +28,7 @@ public abstract class WeatherEngineMixin {
         throw new AssertionError();
     }
 
-    @Redirect(method = "lambda$update$0", at = @At(value = "INVOKE", target = "Lcom/ourstory/osweather/simulation/ClimateAnchor;climate()Lcom/ourstory/osweather/climate/ClimateProfile;"), require = 2)
+    @Redirect(method = {"lambda$update$0{0,1}", "lambda$update$1{0,1}", "lambda$prepareNeighborhood$0{0,1}"}, at = @At(value = "INVOKE", target = "Lcom/ourstory/osweather/simulation/ClimateAnchor;climate()Lcom/ourstory/osweather/climate/ClimateProfile;"), require = 2)
     private ClimateProfile cobblewatch$sampleNewCell(ClimateAnchor receiver, ClimateAnchor anchor, long tick, CellKey key) {
         return CellClimate.sample(key, receiver.climate());
     }

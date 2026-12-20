@@ -21,7 +21,7 @@ public abstract class ClientWeatherStateMixin {
     @Shadow
     private static int transitionTicks;
 
-    @Inject(method = "accept", at = @At("RETURN"), require = 1)
+    @Inject(method = "accept(Lcom/ourstory/osweather/network/WeatherSyncData;)V", at = @At("RETURN"), require = 1)
     private static void cobblewatch$limitExtremeWeatherTransition(WeatherSyncData data, CallbackInfo ci) {
         if (!data.active()) {
             return;
