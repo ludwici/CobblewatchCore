@@ -6,13 +6,7 @@
     "server.CapsuleItemMixin",
     "cards.CobblemonCardsConfigMixin",
     "cards.CardStatUtilMixin",
-    "weather.AtmosphericStateMixin",
-    "weather.WeatherScenarioMixin",
-    "weather.ScenarioSelectorMixin",
-    "weather.WeatherEngineMixin",
-    "weather.OSWeatherCommandsMixin",
     "rustlingspots.SpotRewardResolverMixin",
-    "weather.WeatherResolverMixin",
     "lagcleaner.LagCleanerCoreMixin"
   ],
   "injectors": {
@@ -23,8 +17,7 @@
   },
   "client": [
     "client.ClientPacketListenerMixin",
-    "client.BinderScreenMixin",
-    "weather.ClientWeatherStateMixin"
+    "client.BinderScreenMixin"
   ],
   "plugin": "com.ludwici.cobblewatchcore.mixin.CoreMixinPlugin"
 }

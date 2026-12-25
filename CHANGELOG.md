@@ -1,1 +1,1 @@
-Updated compatibility with OS Weather 1.2.0.
+Removed OS Weather integration.

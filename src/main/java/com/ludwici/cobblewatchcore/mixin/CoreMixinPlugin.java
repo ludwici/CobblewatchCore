@@ -12,9 +12,6 @@ public final class CoreMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (mixinClassName.startsWith("com.ludwici.cobblewatchcore.mixin.weather.")) {
-            return FabricLoader.getInstance().isModLoaded("osweather");
-        }
         if (mixinClassName.startsWith("com.ludwici.cobblewatchcore.mixin.rustlingspots.")) {
             return FabricLoader.getInstance().isModLoaded("rustlingspots");
         }
